@@ -9,6 +9,12 @@ Required:
         - group (required, block):
             - name (required)
         - name (required)
+Optional:
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -20,6 +26,12 @@ EOT
         name = string
       }))
       name = string
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
     }))
   }))
   validation {
@@ -38,5 +50,22 @@ EOT
     ])
     error_message = "Each group list must contain at least 1 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_fleet_update_strategies : (
+        alltrue([for item in v.stage : (length(item.name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_fleet_update_strategies : (
+        alltrue([for item in v.stage : (alltrue([for item in item.group : (length(item.name) > 0)]))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 2 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
